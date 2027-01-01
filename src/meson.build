@@ -4,6 +4,16 @@ subdir('gst')
 subdir('dbus')
 subdir('plugins')
 
+# Where plugins are looked for.
+plugins_dirs = get_option('plugins-dirs')
+if plugins_dirs == ''
+  plugins_dirs = get_option('prefix') / get_option('libdir') / 'parole-0'
+endif
+plugins_data_dirs = get_option('plugins-data-dirs')
+if plugins_data_dirs == ''
+  plugins_data_dirs = pkgdatadir / 'parole-plugins-0'
+endif
+
 parole_sources = [
   'main.c',
   'parole-about.c',
@@ -101,8 +111,8 @@ executable(
   ],
   c_args: [
     '-DDESKTOPDIR="@0@"'.format(get_option('prefix') / get_option('datadir') / 'applications'),
-    '-DPAROLE_PLUGINS_DIR="@0@"'.format(get_option('prefix') / get_option('libdir') / 'parole-0'),
-    '-DPAROLE_PLUGINS_DATA_DIR="@0@"'.format(pkgdatadir / 'parole-plugins-0'),
+    '-DPAROLE_PLUGINS_DIR="@0@"'.format(plugins_dirs),
+    '-DPAROLE_PLUGINS_DATA_DIR="@0@"'.format(plugins_data_dirs),
     '-DPIXMAPS_DIR="@0@"'.format(pkgdatadir / 'pixmaps'),
     '-DPAROLE_COMPILATION',
     '-DG_LOG_DOMAIN="@0@"'.format('parole'),

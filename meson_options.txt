@@ -46,3 +46,17 @@ option(
   value: false,
   description: 'Build gtk-doc HTML',
 )
+
+option(
+  'plugins-dirs',
+  type: 'string',
+  value: '',
+  description: 'Where to look for plugins, a list in which an element can have * for a component (default: libdir/parole-0)',
+)
+
+option(
+  'plugins-data-dirs',
+  type: 'string',
+  value: '',
+  description: 'Where to look for the descriptions of plugins, a list likewise (default: datadir/parole/parole-plugins-0)',
+)

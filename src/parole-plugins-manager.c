@@ -24,6 +24,7 @@
 #include <config.h>
 #endif
 
+#include <glob.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -640,18 +641,30 @@ parole_plugins_manager_get(void) {
     return PAROLE_PLUGINS_MANAGER (parole_plugins_manager_object);
 }
 
-void parole_plugins_manager_load(ParolePluginsManager *manager) {
-    GDir *dir;
-    GError *error = NULL;
+/* The first file called library_name in PAROLE_PLUGINS_DIR, a list in which an
+ * element can have `*' for a component, or NULL. */
+static gchar *
+parole_plugins_manager_find_library(const gchar *library_name) {
+    gchar *pattern = g_build_filename(PAROLE_PLUGINS_DIR, library_name, NULL);
+    gchar *library_path = NULL;
+    glob_t files;
+
+    if (glob(pattern, GLOB_PATHS, NULL, &files) == 0) {
+        library_path = g_strdup(files.gl_pathv[0]);
+        globfree(&files);
+    }
+    g_free(pattern);
+
+    return library_path;
+}
+
+static void
+parole_plugins_manager_load_dir(ParolePluginsManager *manager, const gchar *path) {
+    GDir *dir = g_dir_open(path, 0, NULL);
     const gchar *name;
 
-    dir = g_dir_open(PAROLE_PLUGINS_DATA_DIR, 0, &error);
-
-    if ( error ) {
-        g_debug("No installed plugins found");
-        g_error_free(error);
+    if (!dir)
         return;
-    }
 
     while ((name = g_dir_read_name(dir))) {
         gchar *library_name;
@@ -661,22 +674,19 @@ void parole_plugins_manager_load(ParolePluginsManager *manager) {
         if (g_strcmp0(name, "system-tray.desktop") == 0 && !WINDOWING_IS_X11())
             continue;
 
-        desktop_file = g_build_filename(PAROLE_PLUGINS_DATA_DIR, name, NULL);
+        desktop_file = g_build_filename(path, name, NULL);
         library_name = parole_plugins_manager_get_module_name(desktop_file);
 
         if ( library_name ) {
-            ParoleProviderModule *module;
-            gchar *library_path;
+            gchar *library_path = parole_plugins_manager_find_library(library_name);
 
-            library_path = g_build_filename(PAROLE_PLUGINS_DIR, library_name, NULL);
-            if (!g_file_test(library_path, G_FILE_TEST_EXISTS)) {
-                g_debug("Desktop file found '%s' but no plugin installed", library_path);
-                g_free(library_path);
-                continue;
+            if (library_path) {
+                TRACE("Creating a module for %s desktop file %s", library_path, desktop_file);
+                g_ptr_array_add(manager->priv->array,
+                                parole_provider_module_new(library_path, desktop_file, library_name));
+            } else {
+                g_debug("Desktop file found '%s' but no plugin %s installed", desktop_file, library_name);
             }
-            TRACE("Creating a module for %s desktop file %s", library_path, desktop_file);
-            module = parole_provider_module_new(library_path, desktop_file, library_name);
-            g_ptr_array_add(manager->priv->array, module);
 
             g_free(library_name);
             g_free(library_path);
@@ -684,6 +694,20 @@ void parole_plugins_manager_load(ParolePluginsManager *manager) {
         g_free(desktop_file);
     }
     g_dir_close(dir);
+}
+
+void parole_plugins_manager_load(ParolePluginsManager *manager) {
+    glob_t dirs;
+    size_t i;
+
+    /* a list, too */
+    if (glob(PAROLE_PLUGINS_DATA_DIR, GLOB_PATHS, NULL, &dirs) == 0) {
+        for (i = 0; i < dirs.gl_pathc; i++)
+            parole_plugins_manager_load_dir(manager, dirs.gl_pathv[i]);
+        globfree(&dirs);
+    } else {
+        g_debug("No installed plugins found");
+    }
 
     if ( manager->priv->load_plugins )
         parole_plugins_manager_load_plugins(manager);
