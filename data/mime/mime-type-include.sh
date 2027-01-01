@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 . "$(dirname "$0")/mime-functions.sh"
 

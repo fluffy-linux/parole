@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/sw/bash/bin/sh
 
 desktop_in_in=$1
 mime_type_list=$2
