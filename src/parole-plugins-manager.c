@@ -645,7 +645,7 @@ parole_plugins_manager_get(void) {
  * element can have `*' for a component, or NULL. */
 static gchar *
 parole_plugins_manager_find_library(const gchar *library_name) {
-    gchar *pattern = g_build_filename(PAROLE_PLUGINS_DIR, library_name, NULL);
+    gchar *pattern = g_strdup_printf("{%s}/%s", PAROLE_PLUGINS_DIR, library_name);
     gchar *library_path = NULL;
     glob_t files;
 
