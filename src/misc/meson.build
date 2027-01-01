@@ -40,6 +40,8 @@ libparole_sources = [
   'parole-provider-plugin.h',
   'parole-stream.c',
   'parole-stream.h',
+  'parole-tags.c',
+  'parole-tags.h',
   parole_enum_types_h,
   parole_h,
   parole_marshal_h,
@@ -49,10 +51,10 @@ libparole_sources = [
 libparole_deps = [
   gio,
   glib,
+  gmodule,
   gobject,
   gtk,
   libxfce4util,
-  taglib_c,
 ]
 
 # We need a shared lib for gtk-doc.
@@ -82,6 +84,17 @@ libparole_doc_dep = declare_dependency(
   dependencies: libparole_deps,
   link_with: libparole,
 )
+
+if taglib_c.found()
+  shared_module(
+    'parole-taglib',
+    'parole-taglib.c',
+    gnu_symbol_visibility: 'hidden',
+    include_directories: include_directories('..' / '..'),
+    dependencies: [gmodule, glib, taglib_c],
+    install: true,
+  )
+endif
 
 install_headers(
   'parole-debug.h',

@@ -105,7 +105,6 @@ executable(
     libparole_dep,
     libxfce4ui,
     libxfce4util,
-    taglib_c,
     x11_deps,
     xfconf,
   ],

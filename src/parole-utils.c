@@ -40,13 +40,10 @@
 #include <linux/cdrom.h>
 #endif
 
-#ifdef HAVE_TAGLIBC
-#include <taglib/tag_c.h>
-#endif
-
 #include <libxfce4util/libxfce4util.h>
 
 #include "src/misc/parole.h"
+#include "src/misc/parole-tags.h"
 
 #include "src/parole-utils.h"
 
@@ -571,27 +568,12 @@ gchar *parole_format_media_length(gint total_seconds) {
  *          media file.
  **/
 gchar *parole_taglibc_get_media_length(ParoleFile *file) {
-    #ifdef HAVE_TAGLIBC
-
-    TagLib_File *tag_file;
-
     if (g_str_has_prefix(parole_file_get_uri(file), "file:/")) {
-        tag_file = taglib_file_new(parole_file_get_file_name(file));
+        gint length = parole_tags_length(parole_file_get_file_name(file));
 
-        if ( tag_file ) {
-            gint length = 0;
-            const TagLib_AudioProperties *prop = taglib_file_audioproperties(tag_file);
-
-            if (prop)
-                length = taglib_audioproperties_length(prop);
-
-            taglib_file_free(tag_file);
-
-            if (length != 0)
-                return parole_format_media_length (length);
-        }
+        if (length != 0)
+            return parole_format_media_length(length);
     }
-    #endif /* HAVE_TAGLIBC */
 
     return NULL;
 }

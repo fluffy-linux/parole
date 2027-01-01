@@ -31,11 +31,8 @@
 #include <glib.h>
 #include <gio/gio.h>
 
-#ifdef HAVE_TAGLIBC
-#include <taglib/tag_c.h>
-#endif
-
 #include "src/misc/parole-file.h"
+#include "src/misc/parole-tags.h"
 
 
 struct _ParoleFilePrivate {
@@ -203,33 +200,12 @@ parole_file_constructed(GObject *object) {
         }
         goto out;
     }
-#ifdef HAVE_TAGLIBC
     if (!error) {
-        TagLib_File *tag_file;
-        TagLib_Tag *tag;
-        gchar *title;
-        gchar *title_s;
+        gchar *title = parole_tags_title(file->priv->filename);
 
-        tag_file = taglib_file_new(file->priv->filename);
-
-        if ( tag_file ) {
-            tag = taglib_file_tag(tag_file);
-            if ( tag ) {
-                title = taglib_tag_title(tag);
-
-                if ( title ) {
-                    title_s = g_strstrip(title);
-                    if ( strlen(title_s) ) {
-                        file->priv->display_name = g_strdup(title_s);
-                    }
-                }
-
-                taglib_tag_free_strings();
-            }
-            taglib_file_free(tag_file);
-        }
+        if (title)
+            file->priv->display_name = title;
     }
-#endif
 
     if (!file->priv->display_name)
         file->priv->display_name = g_strdup(g_file_info_get_display_name(info));

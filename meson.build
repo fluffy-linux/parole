@@ -67,9 +67,6 @@ enable_notify = libnotify.found()
 if cc.has_function('strcoll')
   feature_cflags += '-DHAVE_STRCOLL=1'
 endif
-if taglib_c.found()
-  feature_cflags += '-DHAVE_TAGLIBC=1'
-endif
 
 enable_x11 = not get_option('x11').disabled()
 foreach dep : x11_deps
