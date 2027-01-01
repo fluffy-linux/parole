@@ -68,30 +68,29 @@ parole_screen_saver_new(void) {
     return saver;
 }
 
-void parole_screen_saver_inhibit(ParoleScreenSaver *saver, GtkWindow *window) {
-    gchar *cmd;
-    G_GNUC_UNUSED gint returncode;
+/* xdg-screensaver, which may not be installed, with an action and the window. */
+static void
+parole_screen_saver_run(const gchar *action, GtkWindow *window) {
+    gchar *xid = g_strdup_printf("%i", (int)GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window))));
+    gchar *argv[] = { "xdg-screensaver", (gchar *)action, xid, NULL };
+    GError *error = NULL;
 
+    if (!g_spawn_sync(NULL, argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, NULL, NULL, &error)) {
+        g_debug("xdg-screensaver %s: %s", action, error->message);
+        g_error_free(error);
+    }
+
+    g_free(xid);
+}
+
+void parole_screen_saver_inhibit(ParoleScreenSaver *saver, GtkWindow *window) {
     g_return_if_fail(PAROLE_IS_SCREENSAVER(saver));
 
-    cmd = g_strdup_printf("xdg-screensaver suspend %i", (int)GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window))));
-    returncode = system(cmd);
-
-    TRACE("\'xdg-screensaver suspend\' returned %i", returncode);
-
-    g_free(cmd);
+    parole_screen_saver_run("suspend", window);
 }
 
 void parole_screen_saver_uninhibit(ParoleScreenSaver *saver, GtkWindow *window) {
-    gchar *cmd;
-    G_GNUC_UNUSED gint returncode;
-
     g_return_if_fail(PAROLE_IS_SCREENSAVER(saver));
 
-    cmd = g_strdup_printf("xdg-screensaver resume %i", (int)GDK_WINDOW_XID(gtk_widget_get_window(GTK_WIDGET(window))));
-    returncode = system(cmd);
-
-    TRACE("\'xdg-screensaver resume\' returned %i", returncode);
-
-    g_free(cmd);
+    parole_screen_saver_run("resume", window);
 }
